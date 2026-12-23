@@ -1,1 +1,1 @@
-write-host 'sup'
+write-host 'sups'
