@@ -1,0 +1,83 @@
+# .github/workflows/octopus-release.yml
+# Build a dummy package, push build information + the package to Octopus,
+# then create a release and deploy it. Commits that reference GitHub issues
+# (e.g. "Fixes #12") will show up as work items on the release.
+
+name: Octopus end-to-end test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # required for OIDC login to Octopus
+  contents: read
+
+env:
+  OCTOPUS_SPACE: "Default"                 # your space name
+  OCTOPUS_PROJECT: "GitHub Integration Test"  # your project name
+  OCTOPUS_ENVIRONMENT: "Development"       # environment to deploy to
+  PACKAGE_ID: "github-integration-test"    # must match the package in your deployment step
+  VERSION: "1.0.${{ github.run_number }}"
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Stand-in for a real build
+      - name: Build
+        run: |
+          mkdir -p build/out
+          echo "Built from ${{ github.sha }} at $(date -u)" > build/out/index.html
+
+      - name: Log in to Octopus
+        uses: OctopusDeploy/login@v1
+        with:
+          server: ${{ secrets.OCTOPUS_URL }}                       # e.g. https://yourinstance.octopus.app
+          service_account_id: ${{ secrets.OCTOPUS_SERVICE_ACCOUNT_ID }}
+
+      - name: Create zip package
+        uses: OctopusDeploy/create-zip-package-action@v3
+        with:
+          package_id: ${{ env.PACKAGE_ID }}
+          version: ${{ env.VERSION }}
+          output_folder: packaging
+          base_path: build/out
+          files: |
+            **/*.*
+
+      # Push build information BEFORE the package, so it is in place if a
+      # built-in feed trigger creates the release as soon as the package lands.
+      - name: Push build information
+        uses: OctopusDeploy/push-build-information-action@v3
+        with:
+          space: ${{ env.OCTOPUS_SPACE }}
+          packages: ${{ env.PACKAGE_ID }}
+          version: ${{ env.VERSION }}
+
+      - name: Push package
+        uses: OctopusDeploy/push-package-action@v3
+        with:
+          space: ${{ env.OCTOPUS_SPACE }}
+          packages: packaging/${{ env.PACKAGE_ID }}.${{ env.VERSION }}.zip
+
+      - name: Create release
+        id: release
+        uses: OctopusDeploy/create-release-action@v3
+        with:
+          space: ${{ env.OCTOPUS_SPACE }}
+          project: ${{ env.OCTOPUS_PROJECT }}
+          release_number: ${{ env.VERSION }}
+          package_version: ${{ env.VERSION }}
+
+      - name: Deploy release
+        uses: OctopusDeploy/deploy-release-action@v3
+        with:
+          space: ${{ env.OCTOPUS_SPACE }}
+          project: ${{ env.OCTOPUS_PROJECT }}
+          release_number: ${{ steps.release.outputs.release_number }}
+          environments: |
+            ${{ env.OCTOPUS_ENVIRONMENT }}
