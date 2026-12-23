@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  OCTOPUS_SPACE: "Default"                 # your space name
-  OCTOPUS_PROJECT: "GitHub Integration Test"  # your project name
+  OCTOPUS_SPACE: "Showcase"                 # your space name
+  OCTOPUS_PROJECT: "GitHub Issue Tracker"  # your project name
   OCTOPUS_ENVIRONMENT: "Development"       # environment to deploy to
   PACKAGE_ID: "github-integration-test"    # must match the package in your deployment step
   VERSION: "1.0.${{ github.run_number }}"
