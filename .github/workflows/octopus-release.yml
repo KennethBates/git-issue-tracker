@@ -32,6 +32,8 @@ jobs:
         run: |
           mkdir -p build/out
           echo "Built from ${{ github.sha }} at $(date -u)" > build/out/index.html
+          # Include the scripts folder in the package (ends up as scripts/hi.ps1 inside the zip)
+          cp -r scripts build/out/
 
       - name: Log in to Octopus
         uses: OctopusDeploy/login@v1
