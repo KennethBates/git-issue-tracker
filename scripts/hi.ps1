@@ -1,1 +1,1 @@
-write-host 'cliiih, naaaaaaaaaooooouuuuuueeeeeaaiiaioooxxx'
+write-host 'Print plz'
